@@ -1,8 +1,16 @@
-IMAGE := airtype
+IMAGE   := airtype
+PYTHON  := python3
 
-.PHONY: build test lint shell clean
+.PHONY: install build test lint shell clean
 
-# Собрать образ
+# Создать venv и поставить зависимости локально (macOS / Linux)
+install:
+	$(PYTHON) -m venv venv
+	venv/bin/pip install --upgrade pip
+	venv/bin/pip install -r requirements.txt
+	@echo "Готово. Активируй окружение: source venv/bin/activate"
+
+# Собрать Docker-образ для тестов
 build:
 	docker build -t $(IMAGE) .
 

@@ -2,7 +2,7 @@
 
 Виртуальная клавиатура в воздухе на компьютерном зрении. Камера отслеживает руку, поверх всех окон рисуется прозрачная клавиатура — нажимать можно щипком пальцев, не касаясь ничего физического.
 
-![Python 3.11](https://img.shields.io/badge/python-3.11+-blue) ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey) ![Apple Silicon](https://img.shields.io/badge/chip-Apple%20Silicon-black)
+![Python 3.11](https://img.shields.io/badge/python-3.11+-blue) ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey) ![Windows](https://img.shields.io/badge/platform-Windows-blue) ![Apple Silicon](https://img.shields.io/badge/chip-Apple%20Silicon-black)
 
 ---
 
@@ -23,29 +23,60 @@
 - **Гистерезис и кулдаун** — исключает случайные повторные нажатия
 - **EMA-сглаживание** координат пальца — убирает дрожание курсора
 - Клавиатуру можно двигать стрелками, позиция сохраняется между запусками
-- Прозрачный оверлей на весь экран, выше строки меню, сквозные клики
+- Прозрачный оверлей на весь экран, всегда поверх окон, сквозные клики
+
+---
+
+## Платформы
+
+| ОС | Оверлей | Зависимости |
+|---|---|---|
+| macOS (Apple Silicon, M1/M2/M3) | NSWindow + Core Graphics (PyObjC) | `pyobjc-*` |
+| Windows 10/11 | Win32 `UpdateLayeredWindow` (ctypes) | `pywin32` |
+
+На обеих платформах оверлей прозрачен, не забирает фокус и пропускает клики насквозь.
 
 ---
 
 ## Требования
 
-- macOS (Apple Silicon, M1/M2/M3)
+**macOS**
 - Python 3.11+
 - Разрешения в Системных настройках:
   - **Камера** — для захвата видео
   - **Универсальный доступ (Accessibility)** — для отправки нажатий в другие приложения
 
+**Windows**
+- Python 3.11+
+- **Доступ к камере** — Windows запросит при первом запуске
+- При необходимости: разрешить Python в настройках **Конфиденциальность → Клавиатура** (если `pynput` не шлёт нажатия)
+
 ---
 
 ## Установка
 
+### macOS / Linux
+
 ```bash
 git clone <repo>
 cd AirType
-python3.11 -m venv venv
+make install
 source venv/bin/activate
+```
+
+`make install` создаёт `venv` и ставит все зависимости из `requirements.txt` автоматически.
+
+### Windows
+
+```bat
+git clone <repo>
+cd AirType
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+> `make` на Windows требует WSL или MSYS2. Без них — используй команды выше напрямую.
 
 ---
 
@@ -87,23 +118,38 @@ python main.py --debug
 ## Структура
 
 ```
-main.py          — точка входа, основной цикл
-hand_tracker.py  — MediaPipe: скелет руки, EMA-сглаживание
-keyboard_ui.py   — раскладка клавиатуры, геометрия, hit-test, курсор
-gesture.py       — конечный автомат жеста пинча
-typer.py         — отправка нажатий через pynput
-overlay.py       — прозрачный NSWindow через PyObjC + Core Graphics
-tests/           — юнит-тесты логики (без камеры)
-Dockerfile       — воспроизводимое окружение для тестов
+main.py              — точка входа, основной цикл
+hand_tracker.py      — MediaPipe: скелет руки, EMA-сглаживание
+keyboard_ui.py       — раскладка клавиатуры, геометрия, hit-test, курсор
+gesture.py           — конечный автомат жеста пинча
+typer.py             — отправка нажатий через pynput
+overlay.py           — фабрика оверлеев, fallback на OpenCV
+overlay_windows.py   — Windows оверлей: Win32 UpdateLayeredWindow
+tests/               — юнит-тесты логики (без камеры)
+Dockerfile           — воспроизводимое окружение для тестов
+Makefile             — команды сборки и тестирования
 ```
+
+---
+
+## Make-команды
+
+| Команда | Что делает |
+|---|---|
+| `make install` | Создаёт `venv` и ставит зависимости локально (macOS / Linux) |
+| `make build` | Собирает Docker-образ для тестов |
+| `make test` | Запускает тесты в контейнере (билдит образ если нет) |
+| `make lint` | Запускает `ruff` в контейнере |
+| `make shell` | Открывает bash внутри контейнера |
+| `make clean` | Удаляет Docker-образ |
 
 ---
 
 ## Тесты
 
 ```bash
-# Локально
-venv/bin/pytest tests/ -v
+# Локально (нужен активный venv)
+pytest tests/ -v
 
 # В Docker (без камеры и GUI)
 make test
@@ -113,6 +159,6 @@ make test
 
 ## Ограничения
 
-- Камера и нативный оверлей работают только на хосте macOS — не в контейнере
-- Нажатия через pynput требуют разрешения Accessibility
+- Камера и нативный оверлей работают только на хосте — не в контейнере
+- Нажатия через `pynput` требуют разрешения Accessibility (macOS) или могут требовать явного разрешения в настройках конфиденциальности (Windows)
 - При плохом освещении MediaPipe может терять руку

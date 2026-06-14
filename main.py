@@ -30,6 +30,14 @@ PRESS_HIGHLIGHT_FRAMES = 8
 MOVE_STEP  = 20             # пикселей за одно нажатие стрелки
 POS_FILE   = "keyboard_pos.json"
 
+# Коды стрелок для cv2.waitKeyEx (разные на каждой ОС)
+if sys.platform == 'darwin':
+    _KEY_LEFT, _KEY_RIGHT, _KEY_UP, _KEY_DOWN = 63234, 63235, 63232, 63233
+elif sys.platform == 'win32':
+    _KEY_LEFT, _KEY_RIGHT, _KEY_UP, _KEY_DOWN = 2424832, 2555904, 2490368, 2621440
+else:  # Linux
+    _KEY_LEFT, _KEY_RIGHT, _KEY_UP, _KEY_DOWN = 65361, 65363, 65362, 65364
+
 
 # ---------------------------------------------------------------------------
 # Сохранение / загрузка позиции клавиатуры
@@ -192,10 +200,10 @@ def main():
 
                 # Стрелки в OpenCV-окне (фокус должен быть на нём)
                 key = cv2.waitKeyEx(1)
-                if   key == 63234: pos[0] -= MOVE_STEP; save_pos(pos)  # ←
-                elif key == 63235: pos[0] += MOVE_STEP; save_pos(pos)  # →
-                elif key == 63232: pos[1] -= MOVE_STEP; save_pos(pos)  # ↑
-                elif key == 63233: pos[1] += MOVE_STEP; save_pos(pos)  # ↓
+                if   key == _KEY_LEFT:  pos[0] -= MOVE_STEP; save_pos(pos)
+                elif key == _KEY_RIGHT: pos[0] += MOVE_STEP; save_pos(pos)
+                elif key == _KEY_UP:    pos[1] -= MOVE_STEP; save_pos(pos)
+                elif key == _KEY_DOWN:  pos[1] += MOVE_STEP; save_pos(pos)
                 elif key & 0xFF == ord('q'):
                     break
             else:

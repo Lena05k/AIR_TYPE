@@ -1,6 +1,9 @@
-# Прозрачный оверлей поверх всех окон на macOS через PyObjC (Cocoa NSWindow).
-# Рисование через Core Graphics (Quartz) — правильная прозрачность на Retina.
+# Прозрачный оверлей поверх всех окон.
+# macOS  — PyObjC (Cocoa NSWindow + Core Graphics / Quartz).
+# Windows — Win32 API через ctypes (UpdateLayeredWindow).
+# Fallback — обычное окно OpenCV для отладки.
 
+import sys
 import threading
 import numpy as np
 import cv2
@@ -180,8 +183,14 @@ if _PYOBJC_AVAILABLE:
 
 
 def make_overlay(width: int, height: int):
-    """Фабрика: возвращает нативный оверлей или fallback."""
-    if _PYOBJC_AVAILABLE:
+    """Фабрика: возвращает нативный оверлей под текущую ОС или fallback."""
+    if sys.platform == 'win32':
+        try:
+            from overlay_windows import WindowsOverlay
+            return WindowsOverlay(width, height)
+        except Exception as e:
+            print(f"[overlay] WindowsOverlay не удался ({e}), переключаюсь на fallback")
+    elif _PYOBJC_AVAILABLE:
         try:
             ov = NativeOverlay(width, height)
             print(f"[overlay] Нативный оверлей: {ov._screen_w}×{ov._screen_h} pt")
